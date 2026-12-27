@@ -220,7 +220,7 @@ function Settings({ profile, saveProfile, prefs, savePrefs, boards, saveBoards, 
 
 function DashboardModule() {
   useEffect(() => { void import('./dolan/dashboard.js').then(module => module.mountDashboard()) }, [])
-  return <><div id="app"/><dialog id="modal" aria-labelledby="modal-title"><div id="modal-content"/></dialog><div id="toast" role="status" aria-live="polite"/></>
+  return <div className="emi-dashboard"><div id="app"/><dialog id="modal" aria-labelledby="modal-title"><div id="modal-content"/></dialog><div id="toast" role="status" aria-live="polite"/></div>
 }
 
 function currentPage(): Page {
@@ -240,8 +240,6 @@ function App() {
   function navigate(p: Page) { setPage(p); if (window.location.hash !== `#${p}`) window.history.pushState(null, '', `#${p}`); setMenuOpen(false); window.scrollTo(0,0) }
   const pageName: Record<Page, string> = { beranda: 'Beranda', 'bank-soal': 'Bank soal', 'sesi-game': 'Sesi game', 'kelas-siswa': 'Kelas & siswa', laporan: 'Laporan', pengaturan: 'Pengaturan', smartboard: 'Smartboard' }
   if (page === 'smartboard') return <Smartboard profile={profile} onWeb={() => navigate('pengaturan')}/>
-  if (page === 'sesi-game' || page === 'kelas-siswa') return <SuciWorkspace initialPage={page === 'sesi-game' ? 'Sesi game' : 'Kelas & siswa'} onNavigate={navigate}/>
-  if (page === 'beranda' || page === 'bank-soal') return <DashboardModule />
   return <div className="app-shell">
     {menuOpen && <button className="sidebar-scrim" aria-label="Tutup menu" onClick={() => setMenuOpen(false)}/>}
     <aside className={`sidebar ${menuOpen ? 'open' : ''}`}>
@@ -251,7 +249,7 @@ function App() {
     </aside>
     <div className="workspace"><header className="topbar"><div className="breadcrumbs"><button className="menu-button icon-button" aria-label="Buka menu" onClick={() => setMenuOpen(true)}><Icon name="menu"/></button><span>Ruang guru</span><span className="crumb-divider">/</span><strong>{pageName[page]}</strong></div>
       <div className="top-actions"><span className="demo-badge"><i/> Mode demo</span><button className="account-button" onClick={() => navigate('pengaturan')} aria-label="Buka pengaturan profil"><span className="profile-avatar">{photo ? <img src={photo} alt=""/> : initials(profile.name)}</span><span className="account-text"><strong>{profile.name}</strong><small>Guru · {profile.subject}</small></span><Icon name="chevron" size={16}/></button></div>
-    </header><main className="main-content">{page === 'laporan' ? <Reports notify={setToast}/> : <Settings profile={profile} saveProfile={setProfile} prefs={prefs} savePrefs={setPrefs} boards={boards} saveBoards={setBoards} photo={photo} savePhoto={setPhoto} notify={setToast}/>}</main></div>
+    </header><main className="main-content">{page === 'laporan' ? <Reports notify={setToast}/> : page === 'pengaturan' ? <Settings profile={profile} saveProfile={setProfile} prefs={prefs} savePrefs={setPrefs} boards={boards} saveBoards={setBoards} photo={photo} savePhoto={setPhoto} notify={setToast}/> : page === 'beranda' || page === 'bank-soal' ? <DashboardModule key={page}/> : <SuciWorkspace key={page} initialPage={page === 'sesi-game' ? 'Sesi game' : 'Kelas & siswa'}/>}</main></div>
     {toast && <div className="toast" role="status"><Icon name="check" size={17}/>{toast}</div>}
   </div>
 }

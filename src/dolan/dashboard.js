@@ -123,7 +123,7 @@ function bank() {
   <div id="detail-results">${questionTable()}</div></div>`;
 }
 function render() {
-  app.innerHTML = `<div class="emi-dashboard"><div class="app-shell">${sidebar()}<main class="workspace">${header()}${page === 'home' ? home() : bank()}</main></div></div>`;
+  app.innerHTML = `<div class="emi-dashboard">${page === 'home' ? home() : bank()}</div>`;
   document.title = (page === 'home' ? 'Beranda Guru' : 'Bank Soal') + ' · DOLAN';
 }
 function navigate(next) {
