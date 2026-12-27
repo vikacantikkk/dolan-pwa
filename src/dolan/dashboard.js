@@ -1,5 +1,6 @@
 import './dashboard.css';
 import { initialQuizzes } from './data.js';
+import { api } from '../services/api';
 const paths = {
  home:'<path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/>',
  list:'<path d="M8 6h13M8 12h13M8 18h9M3 6h1m-1 6h1m-1 6h1"/>',
@@ -36,6 +37,26 @@ let modalContext = null;
 let app = document.getElementById('app');
 let modal = document.getElementById('modal');
 let modalContent = document.getElementById('modal-content');
+let classesData = [];
+const toQuiz = (raw) => ({
+  id:raw.id,subject:raw.mapel||'Umum',title:raw.judul,class:raw.kelas_sasaran||'Semua kelas',status:raw.status==='siap'?'Siap':'Draft',
+  questions:(raw.soal||[]).map(item=>{
+    const options=(item.opsi||[]).map(option=>option.teks),correct=(item.opsi||[]).find(option=>Boolean(option.is_kunci))?.teks||'';
+    return {id:item.id,text:item.teks,answer:correct,type:item.tipe==='benar_salah'?'Benar/salah':item.tipe==='isian'?'Isian singkat':'Pilihan ganda',options:item.tipe==='benar_salah'?['Benar','Salah']:options,level:item.bloom,duration:item.durasi_detik,explanation:item.pembahasan||'',reviewed:true};
+  })
+});
+async function loadApiQuizzes(){
+  const list=await api('/kuis');
+  const details=await Promise.all(list.map(item=>api(`/kuis/${item.id}`)));
+  state={...state,quizzes:details.map(toQuiz)};
+  if(state.quizzes.length&&!state.quizzes.some(item=>item.id===selected))selected=state.quizzes[0].id;
+  render();
+}
+function apiQuestion(item,kuisId){
+  const type=item.type==='Pilihan ganda'?'pilihan_ganda':item.type==='Benar/salah'?'benar_salah':'isian';
+  const answers=type==='pilihan_ganda'?item.options.map((teks,i)=>({teks,kunci:teks===item.answer})):type==='benar_salah'?['Benar','Salah'].map(teks=>({teks,kunci:teks===item.answer})):[{teks:item.answer,kunci:true}];
+  return {kuisId,tipe:type,teks:item.text,bloom:item.level,kesulitan:'sedang',durasiDetik:Number(item.duration)||30,pembahasan:item.explanation||null,opsi:answers};
+}
 const brand = `<span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span>DOLAN</span>`;
 const nav = [['home','Beranda','home'],['list','Bank soal','bank'],['game','Sesi game','sessions'],['users','Kelas & siswa','classes'],['chart','Laporan','reports'],['settings','Pengaturan','settings']];
 function sidebar() {
@@ -61,7 +82,9 @@ function metric(ic, tone, label, value, note) {
   return `<article class="metric"><span class="icon-box ${tone}">${icon(ic,21)}</span><div class="metric-value">${value}</div><strong>${label}</strong><small>${note}</small></article>`;
 }
 function home() {
-  const quiz = state.quizzes.find(q => q.id === 1) || state.quizzes[0], count = quiz.questions.length;
+  const quiz = state.quizzes.find(q => q.id === 1) || state.quizzes[0];
+  if (!quiz) return `<div class="bank-page"><section class="hero"><div class="hero-copy"><div class="eyebrow"><span class="eyebrow-dot"></span> BERANDA GURU</div><h1>Ubah bab jadi<br>arena kelas</h1><p>Tambahkan kuis dari Bank Soal untuk mulai menyiapkan sesi belajar.</p><button class="primary-btn" data-action="new-quiz">Buat kuis pertama ${icon('arrow',17)}</button></div>${art()}</section><section class="surface recent"><div class="section-head"><div><span class="kicker">BANK SOAL</span><h2>Belum ada kuis</h2></div><button class="outline-btn" data-action="new-quiz">${icon('plus',16)} Kuis baru</button></div><p class="empty">Buat kuis agar data kelas dan sesi bisa dikelola dari halaman ini.</p></section></div>`;
+  const count = quiz.questions.length;
   const hots = quiz.questions.filter(q => ['C4','C5','C6'].includes(q.level)).length;
   return `<div class="content-grid"><div class="primary-column">
     <section class="hero"><div class="hero-copy"><div class="eyebrow"><span class="eyebrow-dot"></span> BERANDA GURU</div>
@@ -224,7 +247,7 @@ function refreshBankResults() {
   document.getElementById('quiz-results').innerHTML = quizCards();
   document.getElementById('detail-results').innerHTML = matches.length ? questionTable() : '';
 }
-document.addEventListener('click', event => {
+document.addEventListener('click', async event => {
   const target = event.target.closest('[data-nav],[data-action]');
   if (!target) return;
   if (target.dataset.nav) { navigate(target.dataset.nav); return; }
@@ -255,11 +278,12 @@ document.addEventListener('click', event => {
   }
   if (action === 'confirm-delete') {
     const c = modalContext;
-    if (c.target === 'quiz') {
-      state.quizzes = state.quizzes.filter(q => q.id !== c.id);
-      if (selected === c.id) selected = state.quizzes[0].id;
-    } else state.quizzes.find(q => q.id === c.id)?.questions.splice(c.index,1);
-    save(); modal.close(); render(); toast(c.target === 'quiz' ? 'Kuis dihapus.' : 'Soal dihapus.'); return;
+    try {
+      if (c.target === 'quiz') await api(`/kuis/${c.id}`,{method:'DELETE'});
+      else { const q=state.quizzes.find(q=>q.id===c.id)?.questions[c.index]; if(q) await api(`/soal/${q.id}`,{method:'DELETE'}); }
+      await loadApiQuizzes(); modal.close(); toast(c.target === 'quiz' ? 'Kuis dihapus.' : 'Soal dihapus.');
+    } catch(error) { toast(error.message||'Data gagal dihapus.'); }
+    return;
   }
   if (action === 'session') { sessionForm(target.dataset.template); return; }
   if (action === 'accept') {
@@ -286,7 +310,7 @@ document.addEventListener('change', event => {
   }
   if (event.target.id === 'question-type') answerFields(event.target.value,null);
 });
-document.addEventListener('submit', event => {
+document.addEventListener('submit', async event => {
   const form = event.target.closest('[data-form]'); if (!form) return;
   event.preventDefault();
   const f = new FormData(form), kind = form.dataset.form, c = modalContext;
@@ -298,25 +322,31 @@ document.addEventListener('submit', event => {
     if (!text || !answer) { toast('Lengkapi teks dan jawaban soal.'); return; }
     const item = {text,answer,type,options:opts,level:f.get('level'),duration:Number(f.get('duration')),explanation:String(f.get('explanation') || '').trim(),reviewed:true};
     const qid = c.index !== null ? c.id : Number(f.get('quiz'));
-    const quiz = state.quizzes.find(q => q.id === qid);
-    if (c.index !== null) quiz.questions[c.index] = item; else quiz.questions.unshift(item);
-    selected = qid; questionFilter = 'Semua'; questionQuery = ''; subject = 'Semua'; query = '';
-    modal.close(); save();
-    if (page === 'bank') render(); else navigate('bank');
-    toast(c.index !== null ? 'Soal berhasil diperbarui.' : 'Soal berhasil ditambahkan.'); return;
+    try {
+      const payload=apiQuestion(item,qid);
+      if(c.index!==null) await api(`/soal/${state.quizzes.find(q=>q.id===qid).questions[c.index].id}`,{method:'PUT',body:JSON.stringify({...payload,kuisId:undefined})});
+      else await api('/soal',{method:'POST',body:JSON.stringify(payload)});
+      selected=qid; questionFilter='Semua'; questionQuery=''; subject='Semua'; query='';
+      await loadApiQuizzes(); modal.close(); toast(c.index!==null?'Soal berhasil diperbarui.':'Soal berhasil ditambahkan.');
+    } catch(error) { toast(error.message||'Soal gagal disimpan.'); }
+    return;
   }
   if (kind === 'quiz') {
     const title = String(f.get('title')).trim(); if (!title) return;
-    const values = {title,subject:f.get('subject'),class:f.get('class'),status:f.get('status')};
-    if (c.id) { Object.assign(state.quizzes.find(q => q.id === c.id),values); selected = c.id; }
-    else { const id = Math.max(...state.quizzes.map(q => q.id))+1; state.quizzes.unshift({id,...values,questions:[]}); selected = id; }
-    subject = 'Semua'; query = ''; questionFilter = 'Semua'; questionQuery = '';
-    save(); modal.close(); render(); toast('Kuis berhasil disimpan.'); return;
+    const values = {judul:title,mapel:f.get('subject'),kelasSasaran:f.get('class'),status:f.get('status')==='Siap'?'siap':'draf'};
+    try {
+      const result=c.id?await api(`/kuis/${c.id}`,{method:'PUT',body:JSON.stringify(values)}):await api('/kuis',{method:'POST',body:JSON.stringify(values)});
+      selected=c.id||result.id; subject='Semua'; query=''; questionFilter='Semua'; questionQuery='';
+      await loadApiQuizzes(); modal.close(); toast('Kuis berhasil disimpan.');
+    } catch(error) { toast(error.message||'Kuis gagal disimpan.'); }
+    return;
   }
   if (kind === 'session') {
     const quiz = state.quizzes.find(q => q.id === Number(f.get('quiz')));
-    state.sessions.push({template:f.get('template'),class:f.get('class'),quiz:quiz.title});
-    save(); modal.close(); toast('Sesi game contoh berhasil dibuat.'); 
+    const cls=classesData.find(item=>item.nama===f.get('class'));
+    if(!quiz||!cls){toast('Kuis dan kelas harus tersedia di database.');return;}
+    try { await api('/sesi',{method:'POST',body:JSON.stringify({kuisId:quiz.id,kelasId:cls.id,nama:quiz.title,template:f.get('template')==='Territory Grid'?'rebut_sawah':'speed_clash',mode:'latihan',jumlahSoal:quiz.questions.length,status:'draf'})}); modal.close(); toast('Sesi berhasil disimpan.'); }
+    catch(error){toast(error.message||'Sesi gagal disimpan.');}
   }
 });
 export function mountDashboard() {
@@ -325,5 +355,7 @@ export function mountDashboard() {
   modalContent = document.getElementById('modal-content');
   page = location.hash === '#bank-soal' ? 'bank' : 'home';
   render();
+  loadApiQuizzes().catch(error=>toast(error.message||'Data kuis tidak dapat dimuat.'));
+  api('/kelas').then(rows=>{classesData=rows||[]}).catch(error=>toast(error.message||'Data kelas tidak dapat dimuat.'));
 }
 

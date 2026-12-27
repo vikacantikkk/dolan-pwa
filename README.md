@@ -1,51 +1,22 @@
 # DOLAN · Ruang Guru
 
-Prototipe dashboard web guru untuk halaman **Laporan** dan **Pengaturan**, dibuat dengan React, TypeScript, dan Vite.
+Web memakai kembali tampilan demo DOLAN yang sudah ada: beranda, bank soal, sesi game, kelas & siswa, laporan, pengaturan, dan layar smartboard. Backend Express dan MariaDB/MySQL berada di folder `api/`.
 
-## Menjalankan
+## Menjalankan web
 
-```bash
-npm install
+```powershell
 npm run dev
 ```
 
-Buka alamat lokal yang ditampilkan Vite. Halaman tersedia di `/#laporan` dan `/#pengaturan`.
+## Menjalankan API
 
-## Laporan
-
-- Filter kelas, kuis, dan periode dengan data contoh.
-- Ringkasan sesi, skor, partisipasi, dan akurasi HOTS.
-- Grafik level Bloom dan tren sesi, daftar siswa yang memerlukan perhatian, serta tinjauan soal.
-- Ekspor CSV untuk Excel dan cetak laporan melalui dialog browser. Pilih “Save as PDF” untuk menyimpan PDF.
-
-## Pengaturan
-
-- Edit profil dan foto guru.
-- Tambah dan putuskan smartboard pada daftar demo.
-- Atur durasi, mode game, pembahasan, suara, pengacakan, waktu keluar, dan pengingat.
-- Profil dan preferensi disimpan di localStorage browser.
-
-## Batasan prototipe
-
-Data laporan dan koneksi smartboard menggunakan simulasi. Integrasi perangkat, autentikasi, perubahan kata sandi, dan notifikasi memerlukan layanan backend. Menu modul lain ditampilkan sebagai konteks navigasi dan belum diaktifkan.
-
-## Pemeriksaan
-
-```bash
-npm run build
-npm run lint
+```powershell
+cd api
+npm run dev
 ```
 
-## Smartboard
+Konfigurasi database dan JWT dibaca dari `api/.env`. API tidak mengimpor `dolan.sql` otomatis; file SQL perlu diimpor ke database yang namanya sesuai `DB_NAME`.
 
-Buka Pengaturan → Smartboard untuk melihat QR, kode pasangan, dan nama perangkat. Pilih Lihat layar Smartboard untuk membuka /#smartboard.
+## Dokumentasi API
 
-- Panel Smartboard di Pengaturan menampilkan QR, kode pasangan demo yang berlaku 5 menit, dan daftar perangkat.
-- Login demo menerima email dan kata sandi apa pun. Kata sandi tidak disimpan.
-- Dashboard menyediakan pilihan kelas, sesi, dan riwayat selama layar demo dibuka.
-- Tombol **Buka di layar** menampilkan pratinjau tiga soal interaktif.
-- Tombol **Dashboard web** kembali ke halaman laporan.
-
-QR hanya ditampilkan pada layar Smartboard. Kode demo dibagikan melalui penyimpanan browser pada origin yang sama. Verifikasi akun dan pemasangan antarperangkat memerlukan backend.
-
-
+Lihat [docs/API.md](docs/API.md), [docs/EVENTS.md](docs/EVENTS.md), dan [koleksi Postman](docs/dolan.postman_collection.json).

@@ -1,0 +1,48 @@
+{
+  "info": {
+    "name": "DOLAN API",
+    "description": "REST API untuk guru dan aplikasi siswa. Login mengisi token guru. Semua respons memakai data dan pesan.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:3000/api" },
+    { "key": "guruToken", "value": "" },
+    { "key": "siswaToken", "value": "" },
+    { "key": "kelasId", "value": "1" },
+    { "key": "kuisId", "value": "1" },
+    { "key": "sesiId", "value": "1" },
+    { "key": "percobaanId", "value": "1" }
+  ],
+  "item": [
+    {
+      "name": "Health",
+      "item": [{ "name": "GET API health", "request": { "method": "GET", "url": "{{baseUrl}}/health" } }]
+    },
+    {
+      "name": "Guru",
+      "item": [
+        {
+          "name": "POST login",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["const body = pm.response.json(); if (body.data?.token) pm.collectionVariables.set('guruToken', body.data.token);"] } }],
+          "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"email\": \"guru@dolan.test\",\n  \"password\": \"ISI_KATA_SANDI_DATABASE\"\n}" }, "url": "{{baseUrl}}/auth/login" }
+        },
+        { "name": "GET kuis", "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{guruToken}}" }], "url": "{{baseUrl}}/kuis" } },
+        { "name": "GET kelas", "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{guruToken}}" }], "url": "{{baseUrl}}/kelas" } },
+        { "name": "GET sesi", "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{guruToken}}" }], "url": "{{baseUrl}}/sesi?status=terjadwal" } },
+        { "name": "GET laporan kelas", "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{guruToken}}" }], "url": "{{baseUrl}}/laporan/kelas/{{kelasId}}" } }
+      ]
+    },
+    {
+      "name": "Mobile",
+      "item": [
+        {
+          "name": "POST masuk siswa",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["const body = pm.response.json(); if (body.data?.token) pm.collectionVariables.set('siswaToken', body.data.token);"] } }],
+          "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"kodeKelas\": \"KLS-7Q2\",\n  \"nis\": \"20261040\"\n}" }, "url": "{{baseUrl}}/mobile/masuk" }
+        },
+        { "name": "GET beranda siswa", "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{siswaToken}}" }], "url": "{{baseUrl}}/mobile/beranda" } },
+        { "name": "GET latihan", "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{siswaToken}}" }], "url": "{{baseUrl}}/mobile/latihan" } }
+      ]
+    }
+  ]
+}
