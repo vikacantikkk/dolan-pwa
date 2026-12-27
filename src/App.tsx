@@ -218,6 +218,10 @@ function Settings({ profile, saveProfile, prefs, savePrefs, boards, saveBoards, 
   </>
 }
 
+function AccountPopover({ profile, onManage }: { profile: Profile; onManage: () => void }) {
+  return <div className="account-popover" role="dialog" aria-label="Ringkasan akun guru"><div className="account-popover-head"><span className="profile-avatar">{initials(profile.name)}</span><div><strong>{profile.name}</strong><small>{profile.subject}</small></div></div><p>{profile.email}</p><p>{profile.school}</p><button className="button primary" onClick={onManage}>Ubah profil guru</button></div>
+}
+
 function DashboardModule() {
   useEffect(() => { void import('./dolan/dashboard.js').then(module => module.mountDashboard()) }, [])
   return <div className="emi-dashboard"><div id="app"/><dialog id="modal" aria-labelledby="modal-title"><div id="modal-content"/></dialog><div id="toast" role="status" aria-live="polite"/></div>
@@ -235,9 +239,18 @@ function App() {
   const [photo, setPhoto] = useStored('dolan-photo', '')
   const [toast, setToast] = useState('')
   const [menuOpen, setMenuOpen] = useState(false)
+  const [accountOpen, setAccountOpen] = useState<'sidebar' | 'header' | null>(null)
   useEffect(() => { const fn = () => setPage(currentPage()); window.addEventListener('hashchange',fn); return () => window.removeEventListener('hashchange',fn) }, [])
   useEffect(() => { if (!toast) return; const timer = window.setTimeout(() => setToast(''), 3200); return () => window.clearTimeout(timer) }, [toast])
-  function navigate(p: Page) { setPage(p); if (window.location.hash !== `#${p}`) window.history.pushState(null, '', `#${p}`); setMenuOpen(false); window.scrollTo(0,0) }
+  useEffect(() => {
+    if (!accountOpen) return
+    const closeOutside = (event: MouseEvent) => { if (!(event.target as HTMLElement).closest('.account-control')) setAccountOpen(null) }
+    const closeEscape = (event: KeyboardEvent) => { if (event.key === 'Escape') setAccountOpen(null) }
+    document.addEventListener('click', closeOutside)
+    document.addEventListener('keydown', closeEscape)
+    return () => { document.removeEventListener('click', closeOutside); document.removeEventListener('keydown', closeEscape) }
+  }, [accountOpen])
+  function navigate(p: Page) { setPage(p); if (window.location.hash !== `#${p}`) window.history.pushState(null, '', `#${p}`); setMenuOpen(false); setAccountOpen(null); window.scrollTo(0,0) }
   const pageName: Record<Page, string> = { beranda: 'Beranda', 'bank-soal': 'Bank soal', 'sesi-game': 'Sesi game', 'kelas-siswa': 'Kelas & siswa', laporan: 'Laporan', pengaturan: 'Pengaturan', smartboard: 'Smartboard' }
   if (page === 'smartboard') return <Smartboard profile={profile} onWeb={() => navigate('pengaturan')}/>
   return <div className="app-shell">
@@ -245,10 +258,10 @@ function App() {
     <aside className={`sidebar ${menuOpen ? 'open' : ''}`}>
       <div className="brand-wrap"><Brand/><span className="brand-caption">EDUCATION WORKSPACE</span></div>
       <div className="nav-caption">RUANG KERJA</div><nav aria-label="Navigasi utama">{nav.map((n,i) => <div key={n.label}>{i === 4 && <div className="nav-caption second">ANALISIS & AKUN</div>}<button className={`nav-item ${n.page === page ? 'active' : ''}`} aria-label={n.label} disabled={!n.page} aria-current={n.page === page ? 'page' : undefined} onClick={() => n.page && navigate(n.page)}><Icon name={n.icon} size={20}/><span>{n.label}</span>{n.page === page && <i/>}</button></div>)}</nav>
-      <div className="sidebar-bottom"><button className="sidebar-account" onClick={() => navigate('pengaturan')} aria-label="Buka profil guru"><span className="profile-avatar">{photo ? <img src={photo} alt=""/> : initials(profile.name)}</span><span className="sidebar-account-text"><small>Akun guru</small><strong>{profile.name}</strong><span>{profile.subject}</span></span><Icon name="chevron" size={16}/></button></div>
+      <div className="sidebar-bottom"><div className="account-control sidebar-account-control"><button className="sidebar-account" onClick={() => setAccountOpen(accountOpen === 'sidebar' ? null : 'sidebar')} aria-expanded={accountOpen === 'sidebar'} aria-label="Lihat akun guru"><span className="profile-avatar">{photo ? <img src={photo} alt=""/> : initials(profile.name)}</span><span className="sidebar-account-text"><small>Akun guru</small><strong>{profile.name}</strong><span>{profile.subject}</span></span><Icon name="chevron" size={16}/></button>{accountOpen === 'sidebar' && <AccountPopover profile={profile} onManage={() => navigate('pengaturan')}/>}</div></div>
     </aside>
     <div className="workspace"><header className="topbar"><div className="breadcrumbs"><button className="menu-button icon-button" aria-label="Buka menu" onClick={() => setMenuOpen(true)}><Icon name="menu"/></button><span>Ruang guru</span><span className="crumb-divider">/</span><strong>{pageName[page]}</strong></div>
-      <div className="top-actions"><span className="demo-badge"><i/> Mode demo</span><button className="account-button" onClick={() => navigate('pengaturan')} aria-label="Buka pengaturan profil"><span className="profile-avatar">{photo ? <img src={photo} alt=""/> : initials(profile.name)}</span><span className="account-text"><strong>{profile.name}</strong><small>Guru · {profile.subject}</small></span><Icon name="chevron" size={16}/></button></div>
+      <div className="top-actions"><span className="demo-badge"><i/> Mode demo</span><div className="account-control header-account-control"><button className="account-button" onClick={() => setAccountOpen(accountOpen === 'header' ? null : 'header')} aria-expanded={accountOpen === 'header'} aria-label="Lihat akun guru"><span className="profile-avatar">{photo ? <img src={photo} alt=""/> : initials(profile.name)}</span><span className="account-text"><strong>{profile.name}</strong><small>Guru · {profile.subject}</small></span><Icon name="chevron" size={16}/></button>{accountOpen === 'header' && <AccountPopover profile={profile} onManage={() => navigate('pengaturan')}/>}</div></div>
     </header><main className="main-content">{page === 'laporan' ? <Reports notify={setToast}/> : page === 'pengaturan' ? <Settings profile={profile} saveProfile={setProfile} prefs={prefs} savePrefs={setPrefs} boards={boards} saveBoards={setBoards} photo={photo} savePhoto={setPhoto} notify={setToast}/> : page === 'beranda' || page === 'bank-soal' ? <DashboardModule key={page}/> : <SuciWorkspace key={page} initialPage={page === 'sesi-game' ? 'Sesi game' : 'Kelas & siswa'}/>}</main></div>
     {toast && <div className="toast" role="status"><Icon name="check" size={17}/>{toast}</div>}
   </div>
