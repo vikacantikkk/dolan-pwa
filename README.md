@@ -1,75 +1,51 @@
-# React + TypeScript + Vite
+# DOLAN · Ruang Guru
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+Prototipe dashboard web guru untuk halaman **Laporan** dan **Pengaturan**, dibuat dengan React, TypeScript, dan Vite.
 
-Currently, two official plugins are available:
+## Menjalankan
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
-
-## React Compiler
-
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
-
-## Expanding the ESLint configuration
-
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
-
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
-
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
-
+```bash
+npm install
+npm run dev
 ```
 
-You can also install [eslint-plugin-react-x](https://npmx.dev/package/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://npmx.dev/package/eslint-plugin-react-dom) for React-specific lint rules:
+Buka alamat lokal yang ditampilkan Vite. Halaman tersedia di `/#laporan` dan `/#pengaturan`.
 
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
+## Laporan
 
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+- Filter kelas, kuis, dan periode dengan data contoh.
+- Ringkasan sesi, skor, partisipasi, dan akurasi HOTS.
+- Grafik level Bloom dan tren sesi, daftar siswa yang memerlukan perhatian, serta tinjauan soal.
+- Ekspor CSV untuk Excel dan cetak laporan melalui dialog browser. Pilih “Save as PDF” untuk menyimpan PDF.
 
+## Pengaturan
+
+- Edit profil dan foto guru.
+- Tambah dan putuskan smartboard pada daftar demo.
+- Atur durasi, mode game, pembahasan, suara, pengacakan, waktu keluar, dan pengingat.
+- Profil dan preferensi disimpan di localStorage browser.
+
+## Batasan prototipe
+
+Data laporan dan koneksi smartboard menggunakan simulasi. Integrasi perangkat, autentikasi, perubahan kata sandi, dan notifikasi memerlukan layanan backend. Menu modul lain ditampilkan sebagai konteks navigasi dan belum diaktifkan.
+
+## Pemeriksaan
+
+```bash
+npm run build
+npm run lint
 ```
+
+## Smartboard
+
+Buka Pengaturan → Smartboard untuk melihat QR, kode pasangan, dan nama perangkat. Pilih Lihat layar Smartboard untuk membuka /#smartboard.
+
+- Panel Smartboard di Pengaturan menampilkan QR, kode pasangan demo yang berlaku 5 menit, dan daftar perangkat.
+- Login demo menerima email dan kata sandi apa pun. Kata sandi tidak disimpan.
+- Dashboard menyediakan pilihan kelas, sesi, dan riwayat selama layar demo dibuka.
+- Tombol **Buka di layar** menampilkan pratinjau tiga soal interaktif.
+- Tombol **Dashboard web** kembali ke halaman laporan.
+
+QR hanya ditampilkan pada layar Smartboard. Kode demo dibagikan melalui penyimpanan browser pada origin yang sama. Verifikasi akun dan pemasangan antarperangkat memerlukan backend.
+
+
