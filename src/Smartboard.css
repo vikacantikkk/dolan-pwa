@@ -26,7 +26,7 @@
 .pairing-panel .qr-frame { flex-basis: clamp(155px,19vw,260px); }
 .pairing-content h2 { margin: 7px 0; }
 .pairing-content p { font-size: 14px; }
-.pair-code { color: #ffb65e; font-size: clamp(22px,2.7vw,36px); font-family: ui-monospace, Consolas, monospace; font-weight: 800; letter-spacing: 2px; margin: 12px 0 1px; }
+.pair-code { color: #ffb65e; font-size: clamp(22px,2.7vw,36px); font-family: "Poppins", "Segoe UI", Arial, sans-serif; font-weight: 800; letter-spacing: 2px; margin: 12px 0 1px; }
 .pairing-content small,.login-panel form small { font-size: 12px; color: #a8b3d4; }
 .pair-footer { gap: 8px; color: #aab6db; font-size: 12px; border-top: 1px solid #ffffff19; padding-top: 15px; margin-top: 22px; }
 .login-panel form { display: grid; gap: 13px; margin-top: 19px; }
@@ -56,3 +56,4 @@
 .board-footer { display: flex; justify-content: space-between; gap: 10px; padding: 16px clamp(20px,5vw,80px); border-top: 1px solid #ffffff15; color: #909cbe; font-size: 12px; }
 @media (max-width: 800px) { .board-login-grid,.board-dashboard-grid { grid-template-columns: 1fr; }.pairing-panel { min-height: 0; }.board-side { grid-template-columns: 1fr 1fr; }.board-side > button { grid-column: 1 / -1; } }
 @media (max-width: 520px) { .board-demo { display: none; }.pairing-content { flex-direction: column; align-items: flex-start; }.qr-frame { width: 145px; flex-basis: auto; }.board-side { grid-template-columns: 1fr; }.session-row { flex-wrap: wrap; }.session-row .board-primary { margin-left: 57px; }.board-footer span:last-child { display: none; }.answer-grid { grid-template-columns: 1fr; } }
+
