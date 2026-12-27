@@ -1,3 +1,4 @@
+import './dashboard.css';
 import { initialQuizzes } from './data.js';
 const paths = {
  home:'<path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/>',
@@ -32,9 +33,9 @@ function save() { try { localStorage.setItem(storageKey, JSON.stringify(state));
 let page = location.hash === '#bank-soal' ? 'bank' : 'home';
 let selected = state.quizzes[0].id, subject = 'Semua', query = '', questionFilter = 'Semua', questionQuery = '';
 let modalContext = null;
-const app = document.getElementById('app');
-const modal = document.getElementById('modal');
-const modalContent = document.getElementById('modal-content');
+let app = document.getElementById('app');
+let modal = document.getElementById('modal');
+let modalContent = document.getElementById('modal-content');
 const brand = `<span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span>DOLAN</span>`;
 const nav = [['home','Beranda','home'],['list','Bank soal','bank'],['game','Sesi game','sessions'],['users','Kelas & siswa','classes'],['chart','Laporan','reports'],['settings','Pengaturan','settings']];
 function sidebar() {
@@ -122,10 +123,15 @@ function bank() {
   <div id="detail-results">${questionTable()}</div></div>`;
 }
 function render() {
-  app.innerHTML = `<div class="app-shell">${sidebar()}<main class="workspace">${header()}${page === 'home' ? home() : bank()}</main></div>`;
+  app.innerHTML = `<div class="emi-dashboard"><div class="app-shell">${sidebar()}<main class="workspace">${header()}${page === 'home' ? home() : bank()}</main></div></div>`;
   document.title = (page === 'home' ? 'Beranda Guru' : 'Bank Soal') + ' · DOLAN';
 }
 function navigate(next) {
+  if (next === 'sessions' || next === 'classes' || next === 'reports' || next === 'settings') {
+    const hash = { sessions: '#sesi-game', classes: '#kelas-siswa', reports: '#laporan', settings: '#pengaturan' }[next];
+    if (location.hash !== hash) location.hash = hash;
+    return;
+  }
   if (next !== 'home' && next !== 'bank') { info(next); return; }
   page = next; const hash = next === 'home' ? '#beranda' : '#bank-soal';
   if (location.hash !== hash) history.pushState(null,'',hash);
@@ -313,4 +319,11 @@ document.addEventListener('submit', event => {
     save(); modal.close(); toast('Sesi game contoh berhasil dibuat.'); 
   }
 });
-render();
+export function mountDashboard() {
+  app = document.getElementById('app');
+  modal = document.getElementById('modal');
+  modalContent = document.getElementById('modal-content');
+  page = location.hash === '#bank-soal' ? 'bank' : 'home';
+  render();
+}
+

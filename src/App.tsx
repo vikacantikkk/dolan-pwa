@@ -3,9 +3,10 @@ import { Icon, type IconName } from './Icons'
 import { Smartboard } from './Smartboard'
 import { createPairing, readPairing } from './pairing'
 import { QrCode } from './QrCode'
+import { SuciWorkspace } from './dolan/SuciWorkspace'
 import './App.css'
 
-type Page = 'laporan' | 'pengaturan' | 'smartboard'
+type Page = 'beranda' | 'bank-soal' | 'sesi-game' | 'kelas-siswa' | 'laporan' | 'pengaturan' | 'smartboard'
 type Profile = { name: string; email: string; subject: string; school: string }
 type Preferences = { duration: string; mode: string; explanations: boolean; sound: boolean; shuffle: boolean; timeout: string; reminders: boolean }
 type Board = { name: string; active: boolean }
@@ -38,9 +39,9 @@ function useStored<T>(key: string, fallback: T) {
   useEffect(() => { try { localStorage.setItem(key, JSON.stringify(value)) } catch { /* storage may be unavailable */ } }, [key, value])
   return [value, setValue] as const
 }
-const nav: { label: string; icon: IconName; page?: Page }[] = [
-  { label: 'Beranda', icon: 'home' }, { label: 'Bank soal', icon: 'book' },
-  { label: 'Sesi game', icon: 'game' }, { label: 'Kelas & siswa', icon: 'users' },
+const nav: { label: string; icon: IconName; page: Page }[] = [
+  { label: 'Beranda', icon: 'home', page: 'beranda' }, { label: 'Bank soal', icon: 'book', page: 'bank-soal' },
+  { label: 'Sesi game', icon: 'game', page: 'sesi-game' }, { label: 'Kelas & siswa', icon: 'users', page: 'kelas-siswa' },
   { label: 'Laporan', icon: 'chart', page: 'laporan' }, { label: 'Pengaturan', icon: 'settings', page: 'pengaturan' },
 ]
 const classes = ['XI IPA 2', 'XI IPA 1', 'X IPS 1']
@@ -216,9 +217,15 @@ function Settings({ profile, saveProfile, prefs, savePrefs, boards, saveBoards, 
     {modal === 'password' && <Modal title="Keamanan akun" onClose={closeModal}><p className="modal-question">Perubahan kata sandi memerlukan layanan autentikasi. Demo ini menyimpan preferensi secara lokal dan belum memiliki layanan akun.</p><button className="button primary" onClick={closeModal}>Mengerti</button></Modal>}
   </>
 }
+
+function DashboardModule() {
+  useEffect(() => { void import('./dolan/dashboard.js').then(module => module.mountDashboard()) }, [])
+  return <><div id="app"/><dialog id="modal" aria-labelledby="modal-title"><div id="modal-content"/></dialog><div id="toast" role="status" aria-live="polite"/></>
+}
+
 function currentPage(): Page {
   const hash = window.location.hash.slice(1)
-  return hash === 'pengaturan' || hash === 'smartboard' ? hash : 'laporan'
+  return ['beranda','bank-soal','sesi-game','kelas-siswa','laporan','pengaturan','smartboard'].includes(hash) ? hash as Page : 'beranda'
 }
 function App() {
   const [page, setPage] = useState<Page>(currentPage)
@@ -231,16 +238,18 @@ function App() {
   useEffect(() => { const fn = () => setPage(currentPage()); window.addEventListener('hashchange',fn); return () => window.removeEventListener('hashchange',fn) }, [])
   useEffect(() => { if (!toast) return; const timer = window.setTimeout(() => setToast(''), 3200); return () => window.clearTimeout(timer) }, [toast])
   function navigate(p: Page) { setPage(p); if (window.location.hash !== `#${p}`) window.history.pushState(null, '', `#${p}`); setMenuOpen(false); window.scrollTo(0,0) }
-  const pageName = page === 'laporan' ? 'Laporan' : 'Pengaturan'
-  if (page === 'smartboard') return <Smartboard profile={profile} onWeb={() => navigate('laporan')}/>
+  const pageName: Record<Page, string> = { beranda: 'Beranda', 'bank-soal': 'Bank soal', 'sesi-game': 'Sesi game', 'kelas-siswa': 'Kelas & siswa', laporan: 'Laporan', pengaturan: 'Pengaturan', smartboard: 'Smartboard' }
+  if (page === 'smartboard') return <Smartboard profile={profile} onWeb={() => navigate('pengaturan')}/>
+  if (page === 'sesi-game' || page === 'kelas-siswa') return <SuciWorkspace initialPage={page === 'sesi-game' ? 'Sesi game' : 'Kelas & siswa'} onNavigate={navigate}/>
+  if (page === 'beranda' || page === 'bank-soal') return <DashboardModule />
   return <div className="app-shell">
     {menuOpen && <button className="sidebar-scrim" aria-label="Tutup menu" onClick={() => setMenuOpen(false)}/>}
     <aside className={`sidebar ${menuOpen ? 'open' : ''}`}>
       <div className="brand-wrap"><Brand/><span className="brand-caption">EDUCATION WORKSPACE</span></div>
-      <div className="nav-caption">RUANG KERJA</div><nav aria-label="Navigasi utama">{nav.map((n,i) => <div key={n.label}>{i === 4 && <div className="nav-caption second">ANALISIS & AKUN</div>}<button className={`nav-item ${n.page === page ? 'active' : ''}`} aria-label={n.label} disabled={!n.page} aria-current={n.page === page ? 'page' : undefined} onClick={() => n.page && navigate(n.page)} title={!n.page ? 'Modul lain dalam proyek' : undefined}><Icon name={n.icon} size={20}/><span>{n.label}</span>{n.page === page && <i/>}</button></div>)}</nav>
+      <div className="nav-caption">RUANG KERJA</div><nav aria-label="Navigasi utama">{nav.map((n,i) => <div key={n.label}>{i === 4 && <div className="nav-caption second">ANALISIS & AKUN</div>}<button className={`nav-item ${n.page === page ? 'active' : ''}`} aria-label={n.label} disabled={!n.page} aria-current={n.page === page ? 'page' : undefined} onClick={() => n.page && navigate(n.page)}><Icon name={n.icon} size={20}/><span>{n.label}</span>{n.page === page && <i/>}</button></div>)}</nav>
       <div className="sidebar-bottom"><button className="sidebar-account" onClick={() => navigate('pengaturan')} aria-label="Buka profil guru"><span className="profile-avatar">{photo ? <img src={photo} alt=""/> : initials(profile.name)}</span><span className="sidebar-account-text"><small>Akun guru</small><strong>{profile.name}</strong><span>{profile.subject}</span></span><Icon name="chevron" size={16}/></button></div>
     </aside>
-    <div className="workspace"><header className="topbar"><div className="breadcrumbs"><button className="menu-button icon-button" aria-label="Buka menu" onClick={() => setMenuOpen(true)}><Icon name="menu"/></button><span>Ruang guru</span><span className="crumb-divider">/</span><strong>{pageName}</strong></div>
+    <div className="workspace"><header className="topbar"><div className="breadcrumbs"><button className="menu-button icon-button" aria-label="Buka menu" onClick={() => setMenuOpen(true)}><Icon name="menu"/></button><span>Ruang guru</span><span className="crumb-divider">/</span><strong>{pageName[page]}</strong></div>
       <div className="top-actions"><span className="demo-badge"><i/> Mode demo</span><button className="account-button" onClick={() => navigate('pengaturan')} aria-label="Buka pengaturan profil"><span className="profile-avatar">{photo ? <img src={photo} alt=""/> : initials(profile.name)}</span><span className="account-text"><strong>{profile.name}</strong><small>Guru · {profile.subject}</small></span><Icon name="chevron" size={16}/></button></div>
     </header><main className="main-content">{page === 'laporan' ? <Reports notify={setToast}/> : <Settings profile={profile} saveProfile={setProfile} prefs={prefs} savePrefs={setPrefs} boards={boards} saveBoards={setBoards} photo={photo} savePhoto={setPhoto} notify={setToast}/>}</main></div>
     {toast && <div className="toast" role="status"><Icon name="check" size={17}/>{toast}</div>}
