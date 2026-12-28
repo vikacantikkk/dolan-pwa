@@ -23,6 +23,8 @@ Semua respons REST memakai bentuk `{ "data": ..., "pesan": "..." }`. Endpoint be
 
 Frontend tetap di root proyek. Helper API berada di `src/services/api.ts`, dan URL dasarnya dapat diatur pada `.env.example`.
 
-## Batas pairing saat ini
+## Pairing Smartboard
 
-Endpoint pairing dan Socket.io sudah tersedia. UI sekarang masih menyimpan kode pairing di localStorage browser. Untuk memasangkan dua perangkat sungguhan, UI perlu menerbitkan serta memvalidasi kode lewat API, karena localStorage tidak dibagikan antarperangkat.
+Guru membuka Pengaturan, lalu mendaftarkan kode yang tampil di layar. Browser Smartboard bisa dibuka langsung pada `/smartboard` dan memasukkan kode itu untuk mendapat token perangkat. Sesi dan aksi Rebut Sawah kemudian dibaca atau disimpan lewat endpoint Smartboard di `docs/API.md`.
+
+Untuk memperbarui nilai papan sesi Rebut Sawah yang sudah ada, jalankan sekali `api/database/migrations/20261228-rebut-sawah-values.sql` pada database lokal. File ini mempertahankan pemilik petak dan mengubah petak tengah menjadi 500.

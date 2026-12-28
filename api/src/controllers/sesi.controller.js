@@ -31,6 +31,23 @@ export async function petak(req,res) {
  const rows=await query('SELECT id,baris,kolom,nilai,tim_pemilik AS timPemilik FROM petak_sawah WHERE sesi_id=? ORDER BY baris,kolom',[req.params.id])
  berhasil(res,rows)
 }
+export async function jawabPetak(req,res) {
+ const rows=await query('SELECT kuis_id,template,status FROM sesi WHERE id=? AND guru_id=?',[req.params.id,req.guru.id])
+ if(!rows.length) gagal(404,'Sesi tidak ditemukan')
+ const sesi=rows[0],plotId=Number(req.params.plotId),soalId=Number(req.body.soalId),opsiId=Number(req.body.opsiId),tim=String(req.body.tim||'').toUpperCase()
+ if(sesi.template!=='rebut_sawah'||sesi.status!=='berlangsung') gagal(400,'Sesi Rebut Sawah belum berlangsung')
+ if(!Number.isInteger(plotId)||!Number.isInteger(soalId)||!Number.isInteger(opsiId)||!['A','B','C','D'].includes(tim)) gagal(400,'Jawaban atau tim tidak valid')
+ if(!(await query('SELECT id FROM soal WHERE id=? AND kuis_id=?',[soalId,sesi.kuis_id])).length) gagal(404,'Soal tidak ditemukan pada kuis sesi ini')
+ const choices=await query('SELECT id,is_kunci FROM opsi WHERE id=? AND soal_id=?',[opsiId,soalId])
+ if(!choices.length) gagal(404,'Pilihan jawaban tidak ditemukan')
+ const plotRows=await query('SELECT id,baris,kolom,nilai,tim_pemilik AS timPemilik FROM petak_sawah WHERE id=? AND sesi_id=?',[plotId,req.params.id])
+ if(!plotRows.length) gagal(404,'Petak tidak ditemukan')
+ if(plotRows[0].timPemilik) gagal(409,'Petak ini sudah dimiliki tim lain')
+ const benar=Boolean(choices[0].is_kunci)
+ if(benar){const updated=await query('UPDATE petak_sawah SET tim_pemilik=? WHERE id=? AND sesi_id=? AND tim_pemilik IS NULL',[tim,plotId,req.params.id]);if(!updated.affectedRows) gagal(409,'Petak baru saja diambil tim lain')}
+ const petak=await query('SELECT id,baris,kolom,nilai,tim_pemilik AS timPemilik FROM petak_sawah WHERE sesi_id=? ORDER BY baris,kolom',[req.params.id])
+ berhasil(res,{benar,petak},benar?'Jawaban benar, petak berhasil dimiliki':'Jawaban belum tepat')
+}
 function roomCode(){return String(Math.floor(100000+Math.random()*900000))}
 export async function buat(req,res) {
  const {kuisId,kelasId,nama,template,mode='latihan',jumlahSoal=10,status='draf',jadwal=null}=req.body
@@ -46,7 +63,7 @@ export async function buat(req,res) {
   await conn.beginTransaction()
   const [result]=await conn.execute('INSERT INTO sesi (guru_id,kuis_id,kelas_id,nama,template,mode,jumlah_soal,kode_room,status,jadwal) VALUES (?,?,?,?,?,?,?,?,?,?)',[req.guru.id,kuisId,kelasId,nama.trim(),template,mode,jumlahSoal,kodeRoom,status,jadwal])
   if(template==='rebut_sawah'){
-   const nilai=[[10,20,10,30,10],[20,50,20,10,20],[10,20,50,20,10],[20,10,20,50,20],[10,30,10,20,10]]
+   const nilai=[[100,100,200,100,100],[100,200,300,200,100],[200,300,500,300,200],[100,200,300,200,100],[100,100,200,100,100]]
    const cells=nilai.flatMap((line,row)=>line.map((value,col)=>[result.insertId,row+1,col+1,value]))
    await conn.query('INSERT INTO petak_sawah (sesi_id,baris,kolom,nilai) VALUES ?',[cells])
   }

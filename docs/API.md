@@ -20,7 +20,22 @@ Gagal 401 bila akun atau kata sandi tidak cocok. Dump SQL berisi hash bcrypt saj
 
 Body: `{ "nama": "Smartboard ruang XI IPA 2", "kodePairing": "ABC-234" }`
 
-Menyimpan atau memperbarui perangkat dengan kode tersebut di tabel `smartboard`. Kode pairing harus diterbitkan UI melalui proses pairing server sebelum produksi.
+Mendaftarkan perangkat pada akun guru yang sedang masuk. Kode pairing yang sama harus ditampilkan di layar Smartboard.
+
+### POST /arena/pairing
+
+Body: `{ "kodePairing": "ABC-234" }`. Memeriksa kode perangkat yang didaftarkan dalam 5 menit terakhir dan mengembalikan token khusus Smartboard.
+
+### Endpoint Smartboard 🔒
+
+| Method | URL | Keterangan |
+|---|---|---|
+| GET | /arena/beranda | Sesi terjadwal atau sedang berlangsung milik guru perangkat |
+| GET | /arena/sesi/:id | Detail sesi yang dapat dibuka perangkat |
+| POST | /arena/sesi/:id/mulai | Memulai sesi terjadwal |
+| GET | /arena/sesi/:id/soal | Soal tanpa kunci jawaban |
+| GET | /arena/sesi/:id/petak | Papan Rebut Sawah |
+| POST | /arena/sesi/:id/petak/:plotId/jawab | Memeriksa jawaban dan memindahkan kepemilikan petak jika benar |
 
 ### Profil guru dan smartboard 🔒
 
@@ -89,6 +104,7 @@ Semua endpoint memerlukan token guru.
 | GET | /sesi/:id | Detail sesi dan peserta |
 | GET | /sesi/:id/soal | Soal untuk tampilan smartboard |
 | GET | /sesi/:id/petak | Papan Rebut Sawah |
+| POST | /sesi/:id/petak/:plotId/jawab | Memeriksa jawaban dan menyimpan kepemilikan petak jika benar |
 | POST | /sesi/:id/mulai | Mulai sesi |
 | PUT / DELETE | /sesi/:id | Ubah atau hapus sesi |
 | GET | /laporan/kelas/:id | Akurasi umum dan per level Bloom |
@@ -126,4 +142,4 @@ Jawaban latihan: `{ "soalId": 1, "opsiId": 2, "waktuMs": 12000, "yakin": "cukup"
 
 ## Catatan integrasi
 
-Web menggunakan helper `src/services/api.ts` untuk login guru, profil, beranda, bank soal, kelas, sesi game, dan laporan. Preferensi tampilan, foto profil, dan pairing smartboard pada browser masih bersifat lokal. CORS perlu diatur untuk origin Vite dan origin aplikasi mobile saat deployment.
+Web menggunakan helper `src/services/api.ts` untuk login guru, profil, beranda, bank soal, kelas, sesi game, dan laporan. Layar mandiri dapat dibuka pada `/smartboard`; perangkat memasukkan kode yang guru daftarkan dari Pengaturan. CORS perlu diatur untuk origin Vite dan origin aplikasi mobile saat deployment.
